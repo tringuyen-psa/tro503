@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button'
 const navItems = [
   { href: '/', label: 'Trang chủ', color: 'text-gray-600 hover:text-gray-900' },
   { href: '/thong-ke', label: 'Thống kê', color: 'text-gray-600 hover:text-gray-900' },
-  { href: '/lich-su', label: 'Lịch sử', color: 'text-gray-600 hover:text-gray-900' },
-  { href: '/admin', label: 'Admin', color: 'text-red-600 hover:text-red-800' }
+  { href: '/lich-su', label: 'Chi Tiết', color: 'text-gray-600 hover:text-gray-900' },
+  // { href: '/admin', label: 'Admin', color: 'text-red-600 hover:text-red-800' }
 ]
 
 export default function Navigation() {

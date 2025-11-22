@@ -39,6 +39,7 @@ model QuanLyChiTieu {
   // Add indexes for performance optimization
   @@index([thang])
   @@index([ngayChi])
+  @@index([ngayTao])
   @@index([trangThai])
   @@index([thang, trangThai])
   @@index([nguoiChi, thang])

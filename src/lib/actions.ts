@@ -151,7 +151,10 @@ export async function getLichSuChiTieu(
         thang: thang,
         trangThai: 'hoan_thanh'
       },
-      orderBy: { ngayChi: 'desc' }
+      orderBy: [
+        { ngayTao: 'desc' },
+        { ngayChi: 'desc' }
+      ]
     })
 
     // Apply filters
@@ -373,9 +376,10 @@ export async function getChiTieuThangHienTai() {
       where: {
         thang: quanLyThang.thang_dang_chi_tieu
       },
-      orderBy: {
-        ngayChi: 'desc'
-      }
+      orderBy: [
+        { ngayTao: 'desc' },
+        { ngayChi: 'desc' }
+      ]
     })
 
     return chiTieuList.map(item => ({
