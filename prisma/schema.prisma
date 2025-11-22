@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model ThanhVien {
+  id         String   @id @default(uuid()) @db.Uuid
+  ten        String   @unique
+  trangThai  String   @default("hoat_dong")
+  ngayTao    DateTime @default(now())
+
+  @@map("thanh_vien")
+}
+
+model QuanLyThang {
+  id                String   @id @default(uuid()) @db.Uuid
+  thang_dang_chi_tieu String  @default("2025-11")
+  ngay_cap_nhat     DateTime @default(now())
+
+  @@map("quan_ly_thang")
+}
+
+model QuanLyChiTieu {
+  id            String   @id @default(uuid()) @db.Uuid
+  thang         String   // Format: 'YYYY-MM' - lấy từ quan_ly_thang.thang_dang_chi_tieu (empty string for soft delete)
+  tenKhoanChi   String
+  tongTien      Decimal  @db.Decimal(10, 2)
+  nguoiChi      String
+  tienMoiNguoi  Decimal  @db.Decimal(10, 2)
+  nguoiTieu     String[] // Array of people who used the expense
+  ngayChi       DateTime @db.Date
+  ngayTao       DateTime @default(now())
+  trangThai     String   @default("hoan_thanh")
+
+  // Add indexes for performance optimization
+  @@index([thang])
+  @@index([ngayChi])
+  @@index([trangThai])
+  @@index([thang, trangThai])
+  @@index([nguoiChi, thang])
+  @@map("quan_ly_chi_tieu")
+}
