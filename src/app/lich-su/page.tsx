@@ -212,12 +212,12 @@ export default function LichSuPage() {
               </div>
               <p className="text-sm text-gray-600">Tổng tiền</p>
             </div>
-            <div className="text-center">
+            {/* <div className="text-center">
               <div className="text-2xl font-bold text-orange-600">
                 {lichSu.length > 0 ? formatCurrency(Math.round(tongTien / lichSu.length)) : '0'}đ
               </div>
               <p className="text-sm text-gray-600">Trung bình/khoản</p>
-            </div>
+            </div> */}
           </div>
 
           {/* Bảng dữ liệu */}
