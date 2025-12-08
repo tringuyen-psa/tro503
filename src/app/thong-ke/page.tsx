@@ -7,13 +7,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@/components/ui/button'
 import Navigation from '@/components/Navigation'
 import EditChiTieuDialog from '@/components/EditChiTieuDialog'
-import { getThongKeThang, getDanhSachThang, getLichSuChiTieu, deleteChiTieu } from '@/lib/actions'
+import { getThongKeThang, getDanhSachThang, getLichSuChiTieu, deleteChiTieu, getThangHienTai } from '@/lib/actions'
 import { ThongKeThang, ChiTieuItem, getThanhVienColor } from '@/types'
 
 export default function ThongKePage() {
   const [thongKe, setThongKe] = useState<ThongKeThang[]>([])
   const [danhSachThang, setDanhSachThang] = useState<any[]>([])
-  const [thangHienTai, setThangHienTai] = useState(new Date().toISOString().slice(0, 7))
+  const [thangHienTai, setThangHienTai] = useState<string>('')
   const [loading, setLoading] = useState(false)
 
   // For expense details
@@ -23,23 +23,43 @@ export default function ThongKePage() {
   const [detailsLoading, setDetailsLoading] = useState(false)
 
   useEffect(() => {
-    loadDanhSachThang()
+    loadInitialData()
   }, [])
 
   useEffect(() => {
-    loadThongKe(thangHienTai)
-    loadChiTieuDetails(thangHienTai)
+    if (thangHienTai) {
+      loadThongKe(thangHienTai)
+      loadChiTieuDetails(thangHienTai)
+    }
   }, [thangHienTai])
 
-  const loadDanhSachThang = async () => {
+  const loadInitialData = async () => {
     try {
-      const data = await getDanhSachThang()
-      setDanhSachThang(data)
+      const [danhSachThangData, thangHienTaiData] = await Promise.all([
+        getDanhSachThang(),
+        getThangHienTai()
+      ])
+
+      // Set active month from database or fallback to current month
+      const activeMonth = thangHienTaiData?.thang_dang_chi_tieu || new Date().toISOString().slice(0, 7)
+
+      // Ensure current month is always in the list
+      const allMonths = danhSachThangData.some(thang => thang.thang === activeMonth)
+        ? danhSachThangData
+        : [{ thang: activeMonth, soKhoan: 0 }, ...danhSachThangData]
+
+      setDanhSachThang(allMonths)
+      setThangHienTai(activeMonth)
     } catch (error) {
-      console.error('Error loading danh sach thang:', error)
+      console.error('Error loading initial data:', error)
+      // Fallback to current month if there's an error
+      const fallbackMonth = new Date().toISOString().slice(0, 7)
+      setThangHienTai(fallbackMonth)
+      setDanhSachThang([{ thang: fallbackMonth, soKhoan: 0 }])
     }
   }
 
+  
   const loadThongKe = async (thang: string) => {
     setLoading(true)
     try {
@@ -74,22 +94,22 @@ export default function ThongKePage() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Bạn có chắc chắn muốn xóa khoản chi tiêu này?')) {
-      return
-    }
+    // if (!confirm('Bạn có chắc chắn muốn xóa khoản chi tiêu này?')) {
+    //   return
+    // }
 
-    try {
-      const result = await deleteChiTieu(id)
-      if (result.success) {
-        // Reload data
-        loadThongKe(thangHienTai)
-        loadChiTieuDetails(thangHienTai)
-      } else {
-        alert(result.error || 'Không thể xóa khoản chi tiêu')
-      }
-    } catch (error) {
-      alert('Có lỗi xảy ra, vui lòng thử lại')
-    }
+    // try {
+    //   const result = await deleteChiTieu(id)
+    //   if (result.success) {
+    //     // Reload data
+    //     loadThongKe(thangHienTai)
+    //     loadChiTieuDetails(thangHienTai)
+    //   } else {
+    //     alert(result.error || 'Không thể xóa khoản chi tiêu')
+    //   }
+    // } catch (error) {
+    //   alert('Có lỗi xảy ra, vui lòng thử lại')
+    // }
   }
 
   const handleEditSuccess = () => {
@@ -102,6 +122,14 @@ export default function ThongKePage() {
     return new Intl.NumberFormat('vi-VN').format(amount)
   }
 
+  const roundToThousand = (amount: number) => {
+    if (amount >= 0) {
+      return Math.ceil(amount / 1000) * 1000
+    } else {
+      return -Math.ceil(Math.abs(amount) / 1000) * 1000
+    }
+  }
+
   const getSoDuColor = (soDu: number) => {
     if (soDu > 0) return 'text-green-600 font-semibold'
     if (soDu < 0) return 'text-red-600 font-semibold'
@@ -109,8 +137,8 @@ export default function ThongKePage() {
   }
 
   const getSoDuText = (soDu: number) => {
-    if (soDu > 0) return `+${formatCurrency(soDu)}đ (Được hoàn)`
-    if (soDu < 0) return `${formatCurrency(soDu)}đ (Cần đóng thêm)`
+    if (soDu > 0) return `+${formatCurrency(roundToThousand(soDu))}đ (Được hoàn)`
+    if (soDu < 0) return `${formatCurrency(roundToThousand(soDu))}đ (Cần đóng thêm)`
     return '0đ'
   }
 
@@ -177,11 +205,11 @@ export default function ThongKePage() {
             <CardTitle className="text-sm font-medium text-gray-600">Số dư tổng</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold ${tongTienChi - tongTienTieu >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-              {formatCurrency(tongTienChi - tongTienTieu)}đ
+            <div className={`text-2xl font-bold ${roundToThousand(tongTienChi - tongTienTieu) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+              {formatCurrency(roundToThousand(tongTienChi - tongTienTieu))}đ
             </div>
             <p className="text-xs text-gray-500 mt-1">
-              {tongTienChi - tongTienTieu >= 0 ? 'Thừa tiền' : 'Thiếu tiền'}
+              {roundToThousand(tongTienChi - tongTienTieu) >= 0 ? 'Thừa tiền' : 'Thiếu tiền'}
             </p>
           </CardContent>
         </Card>
@@ -219,21 +247,21 @@ export default function ThongKePage() {
                       <TableCell className={`text-right font-semibold whitespace-nowrap ${item.tongTienTieu >= 0 ? 'text-orange-600' : 'text-red-600'}`}>
                         {formatCurrency(item.tongTienTieu)}đ
                       </TableCell>
-                      <TableCell className={`text-right whitespace-nowrap ${getSoDuColor(item.soDu)}`}>
+                      <TableCell className={`text-right whitespace-nowrap ${getSoDuColor(roundToThousand(item.soDu))}`}>
                         {getSoDuText(item.soDu)}
                       </TableCell>
                       <TableCell className="text-center whitespace-nowrap">
-                        {item.soDu > 0 && (
+                        {roundToThousand(item.soDu) > 0 && (
                           <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
                             Được hoàn tiền
                           </span>
                         )}
-                        {item.soDu < 0 && (
+                        {roundToThousand(item.soDu) < 0 && (
                           <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
                             Cần đóng thêm
                           </span>
                         )}
-                        {item.soDu === 0 && (
+                        {roundToThousand(item.soDu) === 0 && (
                           <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
                             Hòa vốn
                           </span>

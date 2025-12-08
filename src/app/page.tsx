@@ -68,29 +68,29 @@ export default function HomePage() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Bạn có chắc chắn muốn xóa khoản chi tiêu này?')) {
-      return
-    }
+    // if (!confirm('Bạn có chắc chắn muốn xóa khoản chi tiêu này?')) {
+    //   return
+    // }
 
-    try {
-      const result = await deleteChiTieu(id)
-      if (result.success) {
-        // Reload data
-        const newLichSu = await getChiTieuThangHienTai()
-        setLichSu(newLichSu)
+    // try {
+    //   const result = await deleteChiTieu(id)
+    //   if (result.success) {
+    //     // Reload data
+    //     const newLichSu = await getChiTieuThangHienTai()
+    //     setLichSu(newLichSu)
 
-        // Refresh chi tieu thang hien tai component
-        setTimeout(() => {
-          if (typeof window !== 'undefined' && (window as any).refreshChiTieuThangHienTai) {
-            (window as any).refreshChiTieuThangHienTai()
-          }
-        }, 100)
-      } else {
-        alert(result.error || 'Không thể xóa khoản chi tiêu')
-      }
-    } catch (error) {
-      alert('Có lỗi xảy ra, vui lòng thử lại')
-    }
+    //     // Refresh chi tieu thang hien tai component
+    //     setTimeout(() => {
+    //       if (typeof window !== 'undefined' && (window as any).refreshChiTieuThangHienTai) {
+    //         (window as any).refreshChiTieuThangHienTai()
+    //       }
+    //     }, 100)
+    //   } else {
+    //     alert(result.error || 'Không thể xóa khoản chi tiêu')
+    //   }
+    // } catch (error) {
+    //   alert('Có lỗi xảy ra, vui lòng thử lại')
+    // }
   }
 
   const handleEditSuccess = () => {

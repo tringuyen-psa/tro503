@@ -8,14 +8,14 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import Navigation from '@/components/Navigation'
 import EditChiTieuDialog from '@/components/EditChiTieuDialog'
-import { getLichSuChiTieu, getDanhSachThang, deleteChiTieu } from '@/lib/actions'
+import { getLichSuChiTieu, getDanhSachThang, deleteChiTieu, getThangHienTai } from '@/lib/actions'
 import { ChiTieuItem, getThanhVienColor } from '@/types'
 import { THANH_VIEN } from '@/types'
 
 export default function LichSuPage() {
   const [lichSu, setLichSu] = useState<ChiTieuItem[]>([])
   const [danhSachThang, setDanhSachThang] = useState<any[]>([])
-  const [thangHienTai, setThangHienTai] = useState(new Date().toISOString().slice(0, 7))
+  const [thangHienTai, setThangHienTai] = useState<string>('')
   const [filters, setFilters] = useState({
     nguoiChi: 'all',
     nguoiTieu: 'all',
@@ -29,23 +29,45 @@ export default function LichSuPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
 
   useEffect(() => {
-    loadDanhSachThang()
+    loadInitialData()
   }, [])
 
   useEffect(() => {
-    loadLichSu()
+    if (thangHienTai) {
+      loadLichSu()
+    }
   }, [thangHienTai])
 
-  const loadDanhSachThang = async () => {
+  const loadInitialData = async () => {
     try {
-      const data = await getDanhSachThang()
-      setDanhSachThang(data)
+      const [danhSachThangData, thangHienTaiData] = await Promise.all([
+        getDanhSachThang(),
+        getThangHienTai()
+      ])
+
+      // Set active month from database or fallback to current month
+      const activeMonth = thangHienTaiData?.thang_dang_chi_tieu || new Date().toISOString().slice(0, 7)
+
+      // Ensure current month is always in the list
+      const allMonths = danhSachThangData.some(thang => thang.thang === activeMonth)
+        ? danhSachThangData
+        : [{ thang: activeMonth, soKhoan: 0 }, ...danhSachThangData]
+
+      setDanhSachThang(allMonths)
+      setThangHienTai(activeMonth)
     } catch (error) {
-      console.error('Error loading danh sach thang:', error)
+      console.error('Error loading initial data:', error)
+      // Fallback to current month if there's an error
+      const fallbackMonth = new Date().toISOString().slice(0, 7)
+      setThangHienTai(fallbackMonth)
+      setDanhSachThang([{ thang: fallbackMonth, soKhoan: 0 }])
     }
   }
 
+  
   const loadLichSu = async () => {
+    if (!thangHienTai) return
+
     setLoading(true)
     try {
       const filterData = {
@@ -90,21 +112,21 @@ export default function LichSuPage() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Bạn có chắc chắn muốn xóa khoản chi tiêu này?')) {
-      return
-    }
+    // if (!confirm('Bạn có chắc chắn muốn xóa khoản chi tiêu này?')) {
+    //   return
+    // }
 
-    try {
-      const result = await deleteChiTieu(id)
-      if (result.success) {
-        // Reload data
-        loadLichSu()
-      } else {
-        alert(result.error || 'Không thể xóa khoản chi tiêu')
-      }
-    } catch (error) {
-      alert('Có lỗi xảy ra, vui lòng thử lại')
-    }
+    // try {
+    //   const result = await deleteChiTieu(id)
+    //   if (result.success) {
+    //     // Reload data
+    //     loadLichSu()
+    //   } else {
+    //     alert(result.error || 'Không thể xóa khoản chi tiêu')
+    //   }
+    // } catch (error) {
+    //   alert('Có lỗi xảy ra, vui lòng thử lại')
+    // }
   }
 
   const handleEditSuccess = () => {
